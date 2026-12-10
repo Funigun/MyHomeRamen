@@ -16,6 +16,8 @@ public partial class UserRepository : IUserQuery
     async Task<User?> IUserQuery.ById(UserId userId, CancellationToken cancellationToken)
         => await identityDbContext.Users.AsNoTracking()
                       .Include(user => user.Addresses)
+                      .Include(user => user.UserRoles)
+                          .ThenInclude(userRole => userRole.Role)
                       .FirstOrDefaultAsync(user => user.Id == userId, cancellationToken);
 
     public async Task<User?> ByGuestId(Guid guestId, CancellationToken cancellationToken)
@@ -41,7 +43,7 @@ public partial class UserRepository : IUserQuery
                         && user.KeycloakUserId != string.Empty
                         && user.UserRoles.Any(userRole =>
                             userRole.Role.Name == RoleConstants.CompanyOwner
-                            && userRole.Role.RestaurantId == null),
+                            && userRole.Role.Scope == RoleScope.Company),
                 cancellationToken);
 
     public async Task<int> GetNumberOfAddresses(Guid userId, CancellationToken cancellationToken)

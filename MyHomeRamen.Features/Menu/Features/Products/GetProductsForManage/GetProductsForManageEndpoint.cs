@@ -6,7 +6,6 @@ using MyHomeRamen.Features.Common.Endpoints.Models;
 using MyHomeRamen.Features.Common.Authorization;
 using MyHomeRamen.Features.Common.Endpoints;
 using MyHomeRamen.Features.Common.Mediator;
-using MyHomeRamen.Features.Common.Contracts;
 
 namespace MyHomeRamen.Features.Menu.Features.Products.GetProductsForManage;
 
@@ -14,18 +13,25 @@ public sealed record GetProductsForManageRequest(
     string? Name,
     Guid[]? CategoryIds,
     Guid[]? IngredientIds,
-    decimal? PriceFrom,
-    decimal? PriceTo,
     string? OrderBy);
 
-public sealed record ProductForManageDto(Guid Id, string Name, string? Description, decimal Price);
+public sealed record ProductForManageDto(
+    Guid Id,
+    string Name,
+    string? Description,
+    string Status,
+    Guid CategoryId,
+    IEnumerable<Guid> IngredientIds,
+    IEnumerable<Guid> CustomIngredientIds);
 
 public sealed record GetProductsForManageResponse(
     int Page,
     int PageSize,
     int TotalCount,
     IEnumerable<ProductForManageDto> Products,
-    AllowedActionsDto AllowedActions);
+    ProductAllowedActionsDto AllowedActions);
+
+public sealed record ProductAllowedActionsDto(bool CanCreate, bool CanEdit, bool CanRetire);
 
 public sealed class GetProductsForManageEndpoint : IEndpoint
 {

@@ -6,7 +6,7 @@
 @inject IStringLocalizer<ProductsResources> Text
 
 <MudForm @ref="_form" Model="Model" Validation="_validator.ValidateValue" ValidationDelay="0">
-    <MudStack Spacing="3">
+    <MudStack Spacing="3" Class="form-fields">
         <MudTextField @bind-Value="Model.Name"
                       For="@(() => Model.Name)"
                       Label="@Text["Name"]"
@@ -22,19 +22,9 @@
                       Disabled="IsSubmitting"
                       Error="@HasError(nameof(Model.Description))"
                       ErrorText="@GetError(nameof(Model.Description))" />
-        <MudNumericField @bind-Value="Model.Price"
-                         For="@(() => Model.Price)"
-                         Label="@Text["Price"]"
-                         Variant="Variant.Outlined"
-                         Adornment="Adornment.Start"
-                         AdornmentText="$"
-                         Min="0.5m"
-                         Max="100.0m"
-                         Disabled="IsSubmitting"
-                         Error="@HasError(nameof(Model.Price))"
-                         ErrorText="@GetError(nameof(Model.Price))" />
         <MudSelect T="Guid"
                    @bind-Value="Model.CategoryId"
+                   ToStringFunc="GetCategoryName"
                    Label="@Text["Category"]"
                    Variant="Variant.Outlined"
                    Disabled="IsSubmitting"
@@ -47,6 +37,7 @@
         </MudSelect>
         <MudSelect T="Guid"
                    @bind-SelectedValues="Model.IngredientIds"
+                   ToStringFunc="GetIngredientName"
                    Label="@Text["Ingredients"]"
                    MultiSelection="true"
                    Variant="Variant.Outlined"
@@ -60,6 +51,7 @@
         </MudSelect>
         <MudSelect T="Guid"
                    @bind-SelectedValues="Model.CustomIngredientIds"
+                   ToStringFunc="GetIngredientName"
                    Label="@Text["CustomIngredients"]"
                    MultiSelection="true"
                    Variant="Variant.Outlined"
@@ -72,10 +64,10 @@
 
         @if (!string.IsNullOrWhiteSpace(ErrorMessage))
         {
-            <MudAlert Severity="Severity.Error" Dense="true">@ErrorMessage</MudAlert>
+            <MudAlert Severity="Severity.Error" Dense="true" Class="form-error">@ErrorMessage</MudAlert>
         }
 
-        <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="2" Class="flex-wrap">
+        <MudStack Row="true" Justify="Justify.FlexEnd" Spacing="2" Class="form-actions">
             <MudButton Variant="Variant.Text" Disabled="IsSubmitting" OnClick="CancelAsync">@Text["Cancel"]</MudButton>
             <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="IsSubmitting" OnClick="SubmitAsync">
                 @if (IsSubmitting)
@@ -110,6 +102,12 @@
     {
         _validator = new ProductFormModelValidator(Text);
     }
+
+    private string GetCategoryName(Guid categoryId)
+        => Categories.FirstOrDefault(category => category.Id == categoryId)?.Name ?? string.Empty;
+
+    private string GetIngredientName(Guid ingredientId)
+        => Ingredients.FirstOrDefault(ingredient => ingredient.Id == ingredientId)?.Name ?? string.Empty;
 
     private async Task SubmitAsync()
     {

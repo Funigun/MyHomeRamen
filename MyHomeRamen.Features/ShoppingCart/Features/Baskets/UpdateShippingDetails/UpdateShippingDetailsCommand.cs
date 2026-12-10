@@ -1,11 +1,13 @@
 using FluentValidation;
 using MyHomeRamen.Domain.ShoppingCart.Baskets;
+using MyHomeRamen.Domain.ShoppingCart.ShippingDetails;
 using MyHomeRamen.Domain.ShoppingCart.Users;
 using MyHomeRamen.Features.Common.Authorization;
 using MyHomeRamen.Features.Common.Endpoints.Policies;
 using MyHomeRamen.Features.ShoppingCart.Features.Abstractions;
 using MyHomeRamen.Features.ShoppingCart.Features.Baskets.Common;
 using MyHomeRamen.Features.Common.Mediator;
+using MyHomeRamen.Features.Common.Tenancy;
 
 namespace MyHomeRamen.Features.ShoppingCart.Features.Baskets.UpdateShippingDetails;
 
@@ -13,15 +15,13 @@ public record UpdateShippingDetailsCommand(BasketId BasketId, UserId UserId, Upd
 
 public sealed class UpdateShippingDetailsAuthorizationPolicy(ICurrentUser currentUser) : IAuthorizationPolicy<UpdateShippingDetailsCommand>
 {
-    public async Task<bool> Authorize(UpdateShippingDetailsCommand request, CancellationToken cancellationToken)
-    {
-        return await Task.FromResult(currentUser.CanManageBasket());
-    }
+    public Task<bool> Authorize(UpdateShippingDetailsCommand request, CancellationToken cancellationToken)
+        => Task.FromResult(currentUser.CanManageBasket());
 }
 
 public sealed class UpdateShippingDetailsValidationPolicy : AbstractValidator<UpdateShippingDetailsCommand>
 {
-    public UpdateShippingDetailsValidationPolicy(IShoppingCartDbContext dbContext)
+    public UpdateShippingDetailsValidationPolicy(IShoppingCartDbContext dbContext, ICompanyContext companyContext)
     {
         RuleFor(x => x.Request)
             .Must(req => req.PersonalPickup || req.Delivery)
@@ -54,7 +54,8 @@ public sealed class UpdateShippingDetailsValidationPolicy : AbstractValidator<Up
             .MustHaveAccessibleBasket(
                 dbContext,
                 cmd => cmd.BasketId,
-                cmd => cmd.UserId);
+                cmd => cmd.UserId,
+                companyContext.RestaurantId);
     }
 }
 
@@ -70,5 +71,27 @@ public sealed class UpdateShippingDetailsHandler(IShoppingCartDbContext dbContex
 
         await dbContext.SaveChangesAsync(cancellationToken);
         return Unit.Value;
+    }
+}
+
+public static class Mappings
+{
+    public static ShippingDetails ToDomain(this UpdateShippingDetailsRequest request)
+    {
+        if (request.PersonalPickup)
+        {
+            return ShippingDetails.CreatePersonalPickup();
+        }
+
+        ShippingAddress address = new
+        (
+            request.ShippingAddress!.Street,
+            request.ShippingAddress.Building,
+            request.ShippingAddress.Apartment,
+            request.ShippingAddress.City,
+            request.ShippingAddress.ZipCode
+        );
+
+        return ShippingDetails.CreateDelivery(address);
     }
 }

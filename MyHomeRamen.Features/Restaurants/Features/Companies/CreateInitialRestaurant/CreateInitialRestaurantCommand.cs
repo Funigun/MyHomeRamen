@@ -9,21 +9,6 @@ using MyHomeRamen.Features.Restaurants.Features.Abstractions;
 
 namespace MyHomeRamen.Features.Restaurants.Features.Companies.CreateInitialRestaurant;
 
-public sealed record CreateInitialRestaurantRequest(
-    string Name,
-    string Street,
-    string City,
-    string ZipCode,
-    double Latitude,
-    double Longitude,
-    string Phone,
-    string Email,
-    string AccountNumber,
-    string BankName,
-    string RoutingNumber);
-
-public sealed record CreateInitialRestaurantResponse(Guid RestaurantId);
-
 public sealed record CreateInitialRestaurantCommand(CreateInitialRestaurantRequest Request)
     : ICommand<CreateInitialRestaurantResponse>;
 
@@ -109,7 +94,9 @@ public sealed class CreateInitialRestaurantCommandValidator : AbstractValidator<
     }
 }
 
-public sealed class CreateInitialRestaurantHandler(IRestaurantDbContext restaurantDbContext)
+public sealed class CreateInitialRestaurantHandler(
+    IRestaurantDbContext restaurantDbContext,
+    IIdentityService identityService)
     : IRequestHandler<CreateInitialRestaurantCommand, CreateInitialRestaurantResponse>
 {
     public async Task<CreateInitialRestaurantResponse> Handle(
@@ -129,6 +116,7 @@ public sealed class CreateInitialRestaurantHandler(IRestaurantDbContext restaura
         company.AddRestaurant(restaurant);
         restaurantDbContext.Restaurant.Add(restaurant);
         await restaurantDbContext.SaveChangesAsync(cancellationToken);
+        await identityService.CreateRestaurantAdminRoleAsync(restaurant.Id.Value, cancellationToken);
 
         return new CreateInitialRestaurantResponse(restaurant.Id.Value);
     }

@@ -11,12 +11,14 @@ using MyHomeRamen.Features.Common.Mediator;
 
 namespace MyHomeRamen.Features.ShoppingCart.Features.Baskets.UpdateBasketItemQuantity;
 
+public sealed record UpdateBasketItemQuantityRequest(int Quantity);
+
 public sealed class UpdateBasketItemQuantityEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder endpointBuilder)
     {
         endpointBuilder
-            .MapStandardPut("api/shoppingcart/baskets/{basketId}/items/{basketItemId}/quantity", HandleAsync)
+            .MapStandardPut("api/shopping-cart/baskets/{basketId}/items/{basketItemId}/quantity", HandleAsync)
             .WithName("UpdateBasketItemQuantityEndpoint")
             .WithTags("Baskets")
             .AllowAnonymous();

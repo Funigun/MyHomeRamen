@@ -9,10 +9,9 @@
 @inject IStringLocalizer<CompanySetupResources> Text
 @inject NavigationManager NavigationManager
 
-<MudPaper Elevation="3" Class="pa-4 pa-sm-6">
+<MudPaper Elevation="3" Class="page-surface">
+    <PageHeader Title='@Text["Heading"]' Description='@Text["Description"]' />
     <MudStack Spacing="3">
-        <MudText Typo="Typo.h3">@Text["Heading"]</MudText>
-        <MudText>@Text["Description"]</MudText>
         <MudText Typo="Typo.caption">@Text["StepProgress", CurrentStep, 3]</MudText>
         <MudProgressLinear Value="@SetupProgress" />
 
@@ -62,6 +61,9 @@
 @code {
     [Parameter, EditorRequired]
     public CompanySetupStatusResponse Status { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<CompanySetupStatusResponse> OnStatusChanged { get; set; }
 
     private readonly ApiErrorState _submitError = new();
     private readonly ApiErrorState _statusError = new();
@@ -182,6 +184,7 @@
             _currentStatus = success.Value;
             if (_currentStatus.IsComplete)
             {
+                await OnStatusChanged.InvokeAsync(_currentStatus);
                 NavigationManager.NavigateTo(AuthenticationRoutes.Login, forceLoad: true);
             }
         }

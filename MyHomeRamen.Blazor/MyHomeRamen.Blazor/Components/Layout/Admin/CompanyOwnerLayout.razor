@@ -1,0 +1,44 @@
+@inherits LayoutComponentBase
+
+@using MyHomeRamen.Blazor.Components.Layout.AppLayout
+
+@inject ThemeProviderService ThemeProvider
+
+<MudThemeProvider Theme="_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<CascadingAuthenticationState>
+    <MudLayout Class="site-layout" Style="padding-bottom: var(--footer-height)">
+        <AppBar />
+
+        <MudDrawer Open="true"
+                   Variant="DrawerVariant.Persistent"
+                   Anchor="Anchor.Left"
+                   Elevation="2"
+                   ClipMode="DrawerClipMode.Always"
+                   Style="background-color: #FFDBC9; color: #877369; max-height: calc(100vh - var(--mud-appbar-height) - var(--footer-height)); overflow-y: auto;">
+            <MudDrawerHeader>
+                <MudText Typo="Typo.h6">Admin Panel</MudText>
+            </MudDrawerHeader>
+            <AdminNavMenu />
+        </MudDrawer>
+
+        <MudMainContent>
+            <div class="admin-page-content">
+                @Body
+            </div>
+        </MudMainContent>
+    </MudLayout>
+
+    <div class="site-footer">
+        <Footer />
+    </div>
+</CascadingAuthenticationState>
+
+@code {
+    private MudTheme _theme = default!;
+
+    protected override void OnInitialized() => _theme = ThemeProvider.GetTheme();
+}

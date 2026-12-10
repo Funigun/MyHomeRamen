@@ -16,6 +16,7 @@ internal static class DataGenerator
                return Category.Create
                               (
                                   Guid.NewGuid(),
+                                  TestTenant.CompanyId,
                                   name ?? f.RamenMenu().ProductCategory(),
                                   sortOrder,
                                   CategoryType.Product
@@ -41,6 +42,7 @@ internal static class DataGenerator
            return Category.Create
                           (
                               Guid.NewGuid(),
+                              TestTenant.CompanyId,
                               name ?? f.RamenMenu().IngredientCategory(),
                               1,
                               CategoryType.Ingredient
@@ -71,25 +73,32 @@ internal static class DataGenerator
                return Ingredient.Create
                       (
                           Guid.NewGuid(),
+                          TestTenant.CompanyId,
                           ingName,
                           ingDescription,
-                          f.Random.Number(),
                           [category]
                       );
            }).Generate();
 
-    internal static Product CreateProduct(Collection<Ingredient> baseIngredients, Collection<Ingredient> customIngredients, Category category)
+    internal static Product CreateProduct(
+        Collection<Ingredient> baseIngredients,
+        Collection<Ingredient> customIngredients,
+        Category category,
+        string? name = null)
     => new Faker<Product>()
        .CustomInstantiator(f =>
        {
-           string productName = f.RamenMenu().ProductName();
+           string productName = name ?? f.RamenMenu().ProductName();
+           string productDescription = name is null
+               ? f.RamenMenu().ProductDescription(productName)
+               : $"A valid product description for {productName}.";
 
            return Product.Create
                   (
                       Guid.CreateVersion7(),
+                      TestTenant.CompanyId,
                       productName,
-                      f.RamenMenu().ProductDescription(productName),
-                      Math.Round(f.Random.Decimal(ProductConstants.MinPrice, ProductConstants.MaxPrice), 2),
+                      productDescription,
                       "",
                       baseIngredients,
                       customIngredients,

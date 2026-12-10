@@ -3,7 +3,6 @@ using MyHomeRamen.Domain.Menu.Categories;
 using MyHomeRamen.Domain.Menu.Ingredients;
 using MyHomeRamen.Domain.Menu.Products;
 using MyHomeRamen.Features.Common.Authorization;
-using MyHomeRamen.Features.Common.Contracts;
 using MyHomeRamen.Features.Common.Endpoints.Models;
 using MyHomeRamen.Features.Common.Endpoints.Policies;
 using MyHomeRamen.Features.Common.Repository;
@@ -23,18 +22,23 @@ public sealed record GetProductsForManageQueryOptions(GetProductsForManageReques
             Filter = product => 
                 (string.IsNullOrWhiteSpace(Request.Name) || product.Name.ToLower().Contains(Request.Name.ToLower())) &&
                 (CategoryIds == null || product.Categories.Any(category => CategoryIds.Contains(category.Id))) &&
-                (IngredientIds == null || product.BaseIngredients.Any(ingredient => IngredientIds.Contains(ingredient.Id)) || product.CustomIngredients.Any(ingredient => IngredientIds.Contains(ingredient.Id))) &&
-                (Request.PriceFrom == null || product.Price >= Request.PriceFrom.Value) &&
-                (Request.PriceTo == null || product.Price <= Request.PriceTo.Value),
+                (IngredientIds == null || product.BaseIngredients.Any(ingredient => IngredientIds.Contains(ingredient.Id)) || product.CustomIngredients.Any(ingredient => IngredientIds.Contains(ingredient.Id))),
             OrderBy = Request.OrderBy switch
             {
-                "Price" => product => product.Price,
+                "Status" => product => product.Status,
                 _ => product => product.Name
             },
             OrderDirection = "asc",
             PageNumber = PageParameters.PageNumber,
             PageSize = PageParameters.PageSize,
-            Selector = product => new ProductForManageDto(product.Id.Value, product.Name, product.Description, product.Price)
+            Selector = product => new ProductForManageDto(
+                product.Id.Value,
+                product.Name,
+                product.Description,
+                product.Status.ToString(),
+                product.Categories[0].Id.Value,
+                product.BaseIngredients.Select(ingredient => ingredient.Id.Value).ToList(),
+                product.CustomIngredients.Select(ingredient => ingredient.Id.Value).ToList())
         }
     );
 
@@ -56,19 +60,6 @@ public sealed class GetProductsForManageValidator : AbstractValidator<GetProduct
                 .MustNotExceedProductNameLength();
         });
 
-        RuleFor(x => x.Request.PriceFrom)
-            .GreaterThanOrEqualTo(0)
-            .WithMessage("PriceFrom must be a non-negative value.")
-            .When(x => x.Request.PriceFrom.HasValue);
-
-        RuleFor(x => x.Request.PriceTo)
-            .GreaterThanOrEqualTo(0)
-            .WithMessage("PriceTo must be a non-negative value.")
-            .When(x => x.Request.PriceTo.HasValue);
-
-        RuleFor(x => x)
-            .Must(x => !x.Request.PriceFrom.HasValue || !x.Request.PriceTo.HasValue || x.Request.PriceFrom <= x.Request.PriceTo)
-            .WithMessage("PriceFrom must not exceed PriceTo.");
     }
 }
 
@@ -90,9 +81,9 @@ public sealed class GetProductsForManageHandler(IMenuDbContext dbContext, ICurre
             PageSize: query.PageParameters.PageSize,
             TotalCount: pagedResult.TotalItems,
             Products: pagedResult.Items,
-            AllowedActions: new AllowedActionsDto(
+            AllowedActions: new ProductAllowedActionsDto(
                 CanCreate: currentUser.CanManageProducts() && currentUser.CanAddProduct(),
                 CanEdit: currentUser.CanManageProducts() && currentUser.CanEditProduct(),
-                CanDelete: currentUser.CanManageProducts() && currentUser.CanDeleteProduct()));
+                CanRetire: currentUser.CanManageProducts() && currentUser.CanDeleteProduct()));
     }
 }

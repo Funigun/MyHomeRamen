@@ -2,16 +2,16 @@
 
 @if (Items.Count == 0)
 {
-    <MudAlert Severity="Severity.Info" Class="mt-4">@EmptyText</MudAlert>
+    <MudAlert Severity="Severity.Info" Class="component-empty-state">@EmptyText</MudAlert>
 }
 else
 {
-    <MudGrid Spacing="3" Class="mt-1">
+    <MudGrid Spacing="3" Class="data-card-grid">
         @foreach (RestaurantViewModel item in Items)
         {
             <MudItem xs="12" sm="6" lg="4">
-                <MudCard Outlined="true" Class="h-100">
-                    <MudCardContent Class="d-flex flex-column h-100">
+                <MudCard Outlined="true" Class="data-card">
+                    <MudCardContent Class="data-card-content">
                         <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Spacing="2">
                             <MudText Typo="Typo.h6">@item.Name</MudText>
                             <MudChip T="string" Size="Size.Small"
@@ -42,6 +42,21 @@ else
                             }
                         </MudStack>
                     </MudCardContent>
+                    <MudCardActions Class="data-card-actions">
+                        <MudButton Variant="Variant.Outlined"
+                                   Color="Color.Primary"
+                                   OnClick="@(() => OnEdit.InvokeAsync(item.Id))">
+                            @EditText
+                        </MudButton>
+                        @if (ShowPreviewMenu)
+                        {
+                            <MudButton Variant="Variant.Text"
+                                       Color="Color.Primary"
+                                       OnClick="@(() => OnPreviewMenu.InvokeAsync(item.Id))">
+                                @PreviewMenuText
+                            </MudButton>
+                        }
+                    </MudCardActions>
                 </MudCard>
             </MudItem>
         }
@@ -56,4 +71,9 @@ else
     [Parameter, EditorRequired] public string EmailText { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string ActiveText { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string InactiveText { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public string EditText { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public EventCallback<Guid> OnEdit { get; set; }
+    [Parameter] public bool ShowPreviewMenu { get; set; }
+    [Parameter] public string PreviewMenuText { get; set; } = string.Empty;
+    [Parameter] public EventCallback<Guid> OnPreviewMenu { get; set; }
 }
